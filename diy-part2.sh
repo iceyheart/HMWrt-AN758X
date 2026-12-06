@@ -440,6 +440,20 @@ PY
 rm -f feeds/luci/modules/luci-mod-system/htdocs/luci-static/resources/view/system/plugins.js
 rm -f feeds/luci/modules/luci-mod-network/htdocs/luci-static/resources/view/network/diagnostics.js
 
+# ================================================================
+# 替换 ttyd 二进制为官方 1.7.7 (aarch64) 并赋予执行权限
+# ================================================================
+mkdir -p files/usr/bin
+if curl -fsSL --retry 3 -o files/usr/bin/ttyd.tmp \
+  "https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.aarch64"; then
+  chmod +x files/usr/bin/ttyd.tmp
+  mv -f files/usr/bin/ttyd.tmp files/usr/bin/ttyd
+  echo "✅ 已替换 ttyd 二进制为 1.7.7 (aarch64): files/usr/bin/ttyd"
+else
+  rm -f files/usr/bin/ttyd.tmp
+  echo "ERROR: ttyd.aarch64 下载失败" >&2
+  exit 1
+fi
 ## Clean Go build cache and mod cache to resolve ddns-go compilation errors
 #echo "=== Starting Go Environment and Cache Cleanup ==="
 
