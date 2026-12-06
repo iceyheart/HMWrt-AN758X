@@ -670,6 +670,10 @@ jobs:
              DISABLE_PACKAGES="${DISABLE_PACKAGES} acme-acmesh-dnsapi luci-app-acme luci-ssl-openssl luci-app-ddns-go luci-app-uhttpd"
              echo "bare 变体：追加禁用附加插件 (acme/ddns-go/uhttpd 等)"
           fi
+
+          make defconfig 2>&1 | tail -5
+          grep -q '^CONFIG_PACKAGE_ttyd=y' .config || rm -f files/usr/bin/ttyd
+
           for name in $DISABLE_PACKAGES; do
             [ -n "$name" ] || continue
             sym="CONFIG_PACKAGE_${name}"
