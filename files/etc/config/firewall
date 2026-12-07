@@ -5,9 +5,9 @@ config defaults
 	option forward 'REJECT'
 	option flow_offloading '1'
 	option flow_offloading_hw '1'
-	option fullcone '1'
+	option fullcone '0'
 	option synflood_protect '1'
-	option fullcone6 '1'
+	option fullcone6 '0'
 
 config zone
 	option name 'lan'

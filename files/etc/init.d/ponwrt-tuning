@@ -1,0 +1,13 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+
+boot()
+{
+	[ -x /usr/libexec/ponwrt-net-tuning.sh ] && /usr/libexec/ponwrt-net-tuning.sh >/dev/null 2>&1 || true
+}
+
+start()
+{
+	[ -x /usr/libexec/ponwrt-net-tuning.sh ] && /usr/libexec/ponwrt-net-tuning.sh >/dev/null 2>&1 || true
+}

@@ -1,0 +1,20 @@
+--- a/image/an7581.mk	2026-12-05 00:33:29.929265363 +0800
++++ b/image/an7581.mk	2026-12-07 16:58:33.622903197 +0800
+@@ -186,7 +186,7 @@
+   # PON and MT7916D read per-device calibration from factory UBI NVMEM cells.
+   DEVICE_PACKAGES := kmod-gpio-button-hotplug kmod-leds-gpio kmod-usb3 \
+     kmod-airoha-paged-bosa kmod-airoha-xpon airoha-ponctl airoha-pond \
+-	 kmod-mt7915e kmod-mt7916-firmware wpad-openssl \
++	 kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-npu-firmware wpad-openssl \
+ 	 fitblk nand-utils ubi-utils $(AIROHA_USB_STORAGE_PACKAGES)
+ endef
+ 
+@@ -333,7 +333,7 @@
+ 	 kmod-usb3 kmod-usb-ledtrig-usbport \
+ 	 kmod-phy-airoha-en8811h kmod-airoha-en7572 kmod-airoha-xpon \
+ 	 airoha-ponctl airoha-pond \
+-	 kmod-mt7915e kmod-mt7916-firmware wpad-openssl \
++	 kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-npu-firmware wpad-openssl \
+ 	 fitblk nand-utils ubi-utils $(AIROHA_USB_STORAGE_PACKAGES)
+ endef
+ TARGET_DEVICES += h3c_hm2004-du

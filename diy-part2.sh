@@ -421,7 +421,9 @@ EOF
 fi
 
 # Change 默认Luci的主题为Fluent
-sed -i 's/+luci-theme-bootstrap/+luci-theme-fluent/g; s/+luci-theme-vantage/+luci-theme-fluent/g; s/default Bootstrap theme/Fluent theme/g' feeds/luci/collections/luci-light/Makefile
+if [ -f feeds/luci/collections/luci-light/Makefile ]; then
+  sed -i 's/+luci-theme-bootstrap/+luci-theme-fluent/g; s/+luci-theme-vantage/+luci-theme-fluent/g; s/default Bootstrap theme/Fluent theme/g' feeds/luci/collections/luci-light/Makefile
+fi
 
 # Remove LuCI menus: System > Plugins, Network > Diagnostics
 python3 - <<'PY' || exit 1
@@ -433,7 +435,7 @@ menus = {
 for path, node in menus.items():
     with open(path) as f:
         data = json.load(f)
-    data.pop(node)
+    data.pop(node, None)
     with open(path, 'w') as f:
         json.dump(data, f, indent='\t')
 PY

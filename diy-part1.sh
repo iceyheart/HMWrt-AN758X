@@ -14,6 +14,7 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 readonly SCRIPT_START=$(date +%s)
+readonly CONFIG_REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly PKG_DIR="$(pwd)/package/custom"        # 绝对路径，中途 cd 不失效
 readonly PKGINFO="tmp/.packageinfo"
 
@@ -155,10 +156,12 @@ endgroup
 # 注意子包 luci-app-daeuniverse 与仓库同名，因此容器必须用
 # 临时目录名 clone，子包搬完后删容器，避免"mv 目录进自身"冲突。
 # ================================================================
-group "集成 luci-app-daeuniverse（覆盖 feeds 中的 dae / honk）"
+group "集成 luci-app-daeuniverse（覆盖 feeds 与源码自带的 dae / honk）"
 rm -rf feeds/luci/applications/luci-app-dae feeds/luci/applications/luci-app-honk
 rm -rf feeds/packages/net/dae feeds/packages/net/honk
 rm -rf package/feeds/*/dae package/feeds/*/honk package/feeds/*/luci-app-dae package/feeds/*/luci-app-honk
+rm -rf package/honk package/luci-app-honk
+[ "$ADD_AIROHA_NPU" = "true" ] && rm -rf package/luci-app-airoha-npu
 
 SRC="$PKG_DIR/.daeuniverse-src"
 rm -rf "$SRC"
@@ -461,6 +464,117 @@ git clone --depth=1 --single-branch --branch package \
 log "  ✅ 已集成 openwrt-fttr feed 与 luci-app-fttr (package 分支)"
 endgroup
 
+group "注入 PON 自愈/OLT 兼容与 Wi-Fi 6 WED/98K NPU 激进档增强"
+# 1) PON 驱动补丁（EN7572 8次采样防抖 + XG-PON O5 RX MBI Overrun 自愈）
+if [ -d feeds/pon_drivers ] && [ -d "$CONFIG_REPO_DIR/patches/pon_drivers" ]; then
+  for p in "$CONFIG_REPO_DIR/patches/pon_drivers"/*.patch; do
+    [ -f "$p" ] || continue
+    if git -C feeds/pon_drivers apply --check "$p" 2>/dev/null; then
+      git -C feeds/pon_drivers apply "$p"
+      log "  ✅ 已应用 pon_drivers 补丁: $(basename "$p")"
+    elif git -C feeds/pon_drivers apply -R --check "$p" 2>/dev/null; then
+      log "  ↷ pon_drivers 补丁已存在，跳过: $(basename "$p")"
+    else
+      die "pon_drivers 补丁应用失败: $(basename "$p")"
+    fi
+  done
+  ./scripts/feeds install -p pon_drivers -f
+fi
+
+# 2) PON 用户态补丁（LOID 补零方向 + Wire 视图 + PON MAC 覆盖 + IPTV 防翻转）
+if [ -d feeds/pon_userspace ] && [ -d "$CONFIG_REPO_DIR/patches/pon_userspace" ]; then
+  for p in "$CONFIG_REPO_DIR/patches/pon_userspace"/*.patch; do
+    [ -f "$p" ] || continue
+    if git -C feeds/pon_userspace apply --check "$p" 2>/dev/null; then
+      git -C feeds/pon_userspace apply "$p"
+      log "  ✅ 已应用 pon_userspace 补丁: $(basename "$p")"
+    elif git -C feeds/pon_userspace apply -R --check "$p" 2>/dev/null; then
+      log "  ↷ pon_userspace 补丁已存在，跳过: $(basename "$p")"
+    else
+      die "pon_userspace 补丁应用失败: $(basename "$p")"
+    fi
+  done
+  ./scripts/feeds install -p pon_userspace -f
+fi
+
+# 3) LuCI 刷机等待断连重连修复
+if [ -d feeds/luci ] && [ -d "$CONFIG_REPO_DIR/patches/luci" ]; then
+  for p in "$CONFIG_REPO_DIR/patches/luci"/*.patch; do
+    [ -f "$p" ] || continue
+    if git -C feeds/luci apply --check "$p" 2>/dev/null; then
+      git -C feeds/luci apply "$p"
+      log "  ✅ 已应用 luci 补丁: $(basename "$p")"
+    elif git -C feeds/luci apply -R --check "$p" 2>/dev/null; then
+      log "  ↷ luci 补丁已存在，跳过: $(basename "$p")"
+    else
+      die "luci 补丁应用失败: $(basename "$p")"
+    fi
+  done
+  ./scripts/feeds install -p luci -f luci-mod-system
+fi
+
+# 4) Airoha 内核补丁（WED v1 + 98K NPU + TDMA1 共享池 + L1/L2 SER + 双栈 PPE）
+if [ -d "$CONFIG_REPO_DIR/patches/kernel-airoha" ]; then
+  mkdir -p target/linux/airoha/patches-6.18
+  cp -f "$CONFIG_REPO_DIR/patches/kernel-airoha"/*.patch target/linux/airoha/patches-6.18/
+  log "  ✅ 已注入 $(ls -1 "$CONFIG_REPO_DIR/patches/kernel-airoha"/*.patch | wc -l) 个 Airoha 内核补丁"
+fi
+
+# 5) Airoha DTS 与镜像包适配（wed0/wed1 + HG5585F/HM2004-DU 98K NPU 保留内存）
+if [ -d "$CONFIG_REPO_DIR/patches/target-airoha" ]; then
+  for p in "$CONFIG_REPO_DIR/patches/target-airoha"/*.patch; do
+    [ -f "$p" ] || continue
+    if patch -d target/linux/airoha -p1 --dry-run --silent < "$p" 2>/dev/null; then
+      patch -d target/linux/airoha -p1 < "$p"
+      log "  ✅ 已应用 target-airoha 补丁: $(basename "$p")"
+    elif patch -d target/linux/airoha -p1 -R --dry-run --silent < "$p" 2>/dev/null; then
+      log "  ↷ target-airoha 补丁已存在，跳过: $(basename "$p")"
+    else
+      die "target-airoha 补丁应用失败: $(basename "$p")"
+    fi
+  done
+fi
+
+# 6) AN7581 内核 WED 与低延迟调度配置注入
+KCONF_7581="target/linux/airoha/an7581/config-6.18"
+if [ -f "$KCONF_7581" ]; then
+  for sym in \
+    NET_AIROHA_SOC_WED NET_MEDIATEK_WED_COMMON \
+    HZ HZ_100 HZ_250 PREEMPT PREEMPT_NONE PREEMPT_NONE_BUILD PREEMPT_BUILD \
+    NET_SCH_FQ VETH; do
+    sed -i -e "/^CONFIG_${sym}=/d" -e "/^# CONFIG_${sym} is not set\$/d" "$KCONF_7581"
+  done
+  cat >> "$KCONF_7581" <<'EOF'
+CONFIG_NET_AIROHA_SOC_WED=y
+CONFIG_NET_MEDIATEK_WED_COMMON=y
+CONFIG_VETH=y
+CONFIG_HZ=250
+# CONFIG_HZ_100 is not set
+CONFIG_HZ_250=y
+# CONFIG_PREEMPT_NONE is not set
+# CONFIG_PREEMPT_NONE_BUILD is not set
+CONFIG_PREEMPT=y
+CONFIG_PREEMPT_BUILD=y
+CONFIG_NET_SCH_FQ=y
+EOF
+  log "  ✅ 已写入 AN7581 WED/PREEMPT/HZ250 内核配置"
+fi
+
+# 7) 98K NPU 微补丁固件包（TDMA1 硬件互斥锁）
+if [ -d "$CONFIG_REPO_DIR/package/airoha-en7581-mt7916-npu-firmware" ]; then
+  rm -rf "$PKG_DIR/airoha-en7581-mt7916-npu-firmware"
+  cp -a "$CONFIG_REPO_DIR/package/airoha-en7581-mt7916-npu-firmware" "$PKG_DIR/airoha-en7581-mt7916-npu-firmware"
+  log "  ✅ 已注入 airoha-en7581-mt7916-npu-firmware (98K 固件包)"
+fi
+
+# 8) 替换为支持 WED + 98K NPU RX + SER 自愈的 mt76 驱动栈
+if [ -d "$CONFIG_REPO_DIR/package/mt76" ]; then
+  rm -rf package/kernel/mt76
+  cp -a "$CONFIG_REPO_DIR/package/mt76" package/kernel/mt76
+  log "  ✅ 已替换 package/kernel/mt76 (Sirherobrine23/mt76 + 130-138 补丁)"
+fi
+endgroup
+
 group "重建包索引"
 # 必须连 stamp 一起删：prepare-tmpinfo 有 scan_unchanged 优化，
 # stamp 不删的话索引不会真正重建
@@ -493,7 +607,7 @@ endgroup
 
 group "必装插件硬校验"
 # config 里已写 =y 的包都必须出现在索引里，否则 defconfig 会静默剔除
-CRITICAL_PKGS=(luci-app-airoha-npu luci-app-daeuniverse)
+CRITICAL_PKGS=(luci-app-airoha-npu luci-app-daeuniverse airoha-en7581-mt7916-npu-firmware)
 
 [ -f feeds/luci/luci.mk ] || die "feeds/luci/luci.mk 缺失，LuCI app 无法解析"
 
