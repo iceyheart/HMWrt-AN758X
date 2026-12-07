@@ -535,7 +535,7 @@ if [ -d "$CONFIG_REPO_DIR/patches/target-airoha" ]; then
   done
 fi
 
-# 6) AN7581 内核 WED 与低延迟调度配置注入
+# 6) AN7581 内核 WED 与低延迟调度配置注入（非 an7581 子架构显式关闭 WED）
 KCONF_7581="target/linux/airoha/an7581/config-6.18"
 if [ -f "$KCONF_7581" ]; then
   for sym in \
@@ -559,6 +559,19 @@ CONFIG_NET_SCH_FQ=y
 EOF
   log "  ✅ 已写入 AN7581 WED/PREEMPT/HZ250 内核配置"
 fi
+
+for sub_kconf in target/linux/airoha/an7583/config-6.18 target/linux/airoha/en7523/config-6.18; do
+  if [ -f "$sub_kconf" ]; then
+    for sym in NET_AIROHA_SOC_WED NET_MEDIATEK_WED_COMMON; do
+      sed -i -e "/^CONFIG_${sym}=/d" -e "/^# CONFIG_${sym} is not set\$/d" "$sub_kconf"
+    done
+    cat >> "$sub_kconf" <<'EOF'
+# CONFIG_NET_AIROHA_SOC_WED is not set
+# CONFIG_NET_MEDIATEK_WED_COMMON is not set
+EOF
+    log "  ✅ 已为 $(basename "$(dirname "$sub_kconf")") 显式关闭 NET_AIROHA_SOC_WED"
+  fi
+done
 
 # 7) 98K NPU 微补丁固件包（TDMA1 硬件互斥锁）
 if [ -d "$CONFIG_REPO_DIR/package/airoha-en7581-mt7916-npu-firmware" ]; then
