@@ -12,7 +12,7 @@
 | AN7581 | `fiberhome_hg5382a` `fiberhome_hg5585f-ct` `fiberhome_hg5585f-cu` `gemtek_xg2010g` `nokia_xg-040g-md-ubi` `nokia_xg-040g-tf-ubi` `unionman_ung00a` `znxt_zn504xg-d` `znxt_zn515xg-d` `H3C_HM2004-du`|
 | AN7583 | `nokia_xg-040g-mf` `nokia_xg-040g-mf-ubi` |
 
-configs中适配多机型,其中nokia_xg-040g-md-ubi、nokia_xg-040g-mf-ubi、H3C_HM2004-du三款机型实机验证.其余机型需自行调整内核文件
+configs中适配多机型,其中nokia_xg-040g-md-ubi、nokia_xg-040g-mf-ubi、H3C_HM2004-du 三款机型实机验证.其余机型需自行调整内核文件
 
 ## Release 2 个变体
 
@@ -23,7 +23,7 @@ configs中适配多机型,其中nokia_xg-040g-md-ubi、nokia_xg-040g-mf-ubi、H3
 ### H3C_HM2004-du 机型特别说明
 
 - Fttr组件完善,整合全光组网,支持下挂绝大多数GPON猫，各种FTTR子猫等
-- 基于https://github.com/wuziwei/ponwrt-AN7581加强WIFI联接稳定性及pon认证
+- 基于 https://github.com/wuziwei/ponwrt-AN7581 加强WIFI联接稳定性及pon认证
 
 ## ☕ 赞赏支持
 
