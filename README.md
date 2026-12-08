@@ -1,4 +1,4 @@
-# ZtbWrt CI — Airoha AN758x PON 云编译
+# HMWrt CI — Airoha AN758x PON 云编译
 > 固件免费开源分享。如果帮你省了事、省了心，欢迎扫码支持一下 ☕ —— 您的每一份心意，都是本ID继续编译、持续更新的动力
 >
 > <img src="docs/donate.png" alt="赞赏码" width="240"/>
@@ -9,20 +9,21 @@
 
 | SoC | profile |
 |-----|---------|
-| AN7581 | `fiberhome_hg5382a` `fiberhome_hg5585f-ct` `fiberhome_hg5585f-cu` `gemtek_xg2010g` `nokia_xg-040g-md-ubi` `nokia_xg-040g-tf-ubi` `unionman_ung00a` `znxt_zn504xg-d` `znxt_zn515xg-d` |
+| AN7581 | `fiberhome_hg5382a` `fiberhome_hg5585f-ct` `fiberhome_hg5585f-cu` `gemtek_xg2010g` `nokia_xg-040g-md-ubi` `nokia_xg-040g-tf-ubi` `unionman_ung00a` `znxt_zn504xg-d` `znxt_zn515xg-d` `H3C_HM2004-du`|
 | AN7583 | `nokia_xg-040g-mf` `nokia_xg-040g-mf-ubi` |
 
-## Release 4 个变体(强烈推荐 openclash和honk，openclash最简单好用，honk需要折腾一下)
+configs中适配多机型,其中nokia_xg-040g-md-ubi、nokia_xg-040g-mf-ubi、H3C_HM2004-du三款机型实机验证.其余机型需自行调整内核文件
 
-- openclash版 https://github.com/vernesong/OpenClash
-- dae版 https://github.com/daeuniverse/dae
-- honk版 采用404大佬的库 感谢大佬 https://github.com/QiuSimons/luci-app-honk
-- 啥都不带版
+## Release 2 个变体
 
-注意，本hub编译的404大佬的honk自带v2ray的geoip/site库（/user/share/v2ray/），在honk启动时候加入变量引入使用。
+- daeuniverse-nikki 集成clash系最好用的nikki和将dae+honk统一管理的daeuniverse
+- bare
 
 
-### AN7583 带硬解AES功能，AN7581带软解
+### H3C_HM2004-du 机型特别说明
+
+- Fttr组件完善,整合全光组网,支持下挂绝大多数GPON猫，各种FTTR子猫等
+- 基于https://github.com/wuziwei/ponwrt-AN7581加强WIFI联接稳定性及pon认证
 
 ## ☕ 赞赏支持
 
