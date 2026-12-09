@@ -214,6 +214,12 @@ else
   endgroup
 fi
 
+if [ -s "$HONK_OUT" ] && [ -f "$HONK_DIR/Makefile" ]; then
+  if grep -qE '^[[:space:]]*"\$\(CURDIR\)/build_honk_core\.sh"' "$HONK_DIR/Makefile"; then
+    sed -i -E 's|^([[:space:]]*)("\$\(CURDIR\)/build_honk_core\.sh".*)$|\1[ -s "$(CURDIR)/files/honk-core.bin" ] \|\| \2|' "$HONK_DIR/Makefile"
+    log "  ✏ 修正 honk/Makefile：存在预放 honk-core.bin 时跳过 build_honk_core.sh"
+  fi
+fi
 # ------------------------------------------------------------------
 # PKG_HASH 大写 SKIP 占位改为小写 skip（scripts/download.pl 只识别小写）。
 # 大写 SKIP 会触发 "Cannot find appropriate hash command ..."。
