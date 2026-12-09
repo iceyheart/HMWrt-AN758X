@@ -4,7 +4,7 @@
 > <img src="docs/donate.png" alt="赞赏码" width="240"/>
 
 ---
-基于 P3TERX `Actions-OpenWrt` 模板重构，源码指向 [pbs05/ponwrt](https://github.com/pbs05/ponwrt)（默认分支 `master`），
+基于 P3TERX `Actions-OpenWrt` 模板重构，源码指向 [pbs05/ponwrt](https://github.com/pbs05/ponwrt)（默认分支 `master`），改进pon认证级线路稳定,加强WIFI机型无线能力到完美!
 ## 支持的机型
 
 | SoC | profile |
