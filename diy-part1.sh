@@ -220,6 +220,7 @@ if [ -s "$HONK_OUT" ] && [ -f "$HONK_DIR/Makefile" ]; then
     log "  ✏ 修正 honk/Makefile：存在预放 honk-core.bin 时跳过 build_honk_core.sh"
   fi
 fi
+
 # ------------------------------------------------------------------
 # PKG_HASH 大写 SKIP 占位改为小写 skip（scripts/download.pl 只识别小写）。
 # 大写 SKIP 会触发 "Cannot find appropriate hash command ..."。
@@ -547,7 +548,7 @@ if [ -f "$KCONF_7581" ]; then
   for sym in \
     NET_AIROHA_SOC_WED NET_MEDIATEK_WED_COMMON \
     HZ HZ_100 HZ_250 PREEMPT PREEMPT_NONE PREEMPT_NONE_BUILD PREEMPT_BUILD \
-    NET_SCH_FQ VETH; do
+    NET_SCH_FQ VETH WATCHDOG_SYSFS; do
     sed -i -e "/^CONFIG_${sym}=/d" -e "/^# CONFIG_${sym} is not set\$/d" "$KCONF_7581"
   done
   cat >> "$KCONF_7581" <<'EOF'
@@ -562,8 +563,16 @@ CONFIG_HZ_250=y
 CONFIG_PREEMPT=y
 CONFIG_PREEMPT_BUILD=y
 CONFIG_NET_SCH_FQ=y
+CONFIG_WATCHDOG_SYSFS=y
 EOF
-  log "  ✅ 已写入 AN7581 WED/PREEMPT/HZ250 内核配置"
+  log "  ✅ 已写入 AN7581 WED/PREEMPT/HZ250/WATCHDOG_SYSFS 内核配置"
+fi
+
+# 6.5) procd 看门狗默认超时对齐 AN7581 28s 硬件上限补丁
+if [ -d package/system/procd ] && [ -d "$CONFIG_REPO_DIR/patches/procd" ]; then
+  mkdir -p package/system/procd/patches
+  cp -f "$CONFIG_REPO_DIR/patches/procd"/*.patch package/system/procd/patches/
+  log "  ✅ 已注入 $(ls -1 "$CONFIG_REPO_DIR/patches/procd"/*.patch | wc -l) 个 procd 补丁"
 fi
 
 for sub_kconf in target/linux/airoha/an7583/config-6.18 target/linux/airoha/en7523/config-6.18; do
