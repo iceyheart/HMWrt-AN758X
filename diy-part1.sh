@@ -108,6 +108,31 @@ group "拉取可选插件 (diy-part1.sh)"
 mkdir -p "$PKG_DIR"
 endgroup
 
+# ================================================================
+# 临时锁定 feeds/packages 到移除 lang/rust 之前的提交
+# 原因：immortalwrt/packages commit 3a9f8b5d4 移除了 lang/rust，
+# 而 openwrt-pon-userspace 与 openwrt-fttr 仍引用
+# feeds/packages/lang/rust/rust-package.mk 与 rust/host。
+# 使用 git reset --hard 保持分支跟踪 origin/master，避免下次
+# ./scripts/feeds update -a 因 detached HEAD 报错。
+# 待上述上游适配 OpenWrt 内置 Rust 工具链后可移除此段。
+# ================================================================
+group "锁定 feeds/packages (保留 lang/rust)"
+PACKAGES_PIN_COMMIT="1b1c520da8b5249c6c902e42bf6685c21c5e4d55"
+if [ -d feeds/packages/.git ] && [ ! -f feeds/packages/lang/rust/rust-package.mk ]; then
+  if ! git -C feeds/packages cat-file -e "${PACKAGES_PIN_COMMIT}^{commit}" 2>/dev/null; then
+    retry 1 3 git -C feeds/packages fetch --depth=1 origin "$PACKAGES_PIN_COMMIT"
+  fi
+  git -C feeds/packages reset --hard "$PACKAGES_PIN_COMMIT"
+  rm -rf feeds/packages.index feeds/packages.targetindex feeds/packages.tmp
+  ./scripts/feeds update -i packages
+  ./scripts/feeds install -p packages rust
+  log "  ✅ 已将 feeds/packages 锁定到 ${PACKAGES_PIN_COMMIT:0:9} 并安装 rust/host"
+elif [ -f feeds/packages/lang/rust/rust-package.mk ]; then
+  log "  ↷ feeds/packages/lang/rust/rust-package.mk 已存在，跳过锁定"
+fi
+endgroup
+
 group "克隆插件仓库（共 ${#PKG_LIST[@]} 项清单）"
 ENABLED_COUNT=0
 FAILED_PKGS=()

@@ -77,6 +77,24 @@
 
 ---
 
+## 临时锁定项（下次同步时检查上游适配）
+
+### `feeds/packages` 锁定（保留 `lang/rust`）
+- **位置**：`diy-part1.sh`（「锁定 feeds/packages (保留 lang/rust)」段）
+- **锁定提交**：`1b1c520da8b5249c6c902e42bf6685c21c5e4d55`（`2026-12-15`，`sing-box: Update to 1.14.9`）
+- **原因**：上游 `immortalwrt/packages` 在 commit `3a9f8b5d4`（`rust: remove the Rust toolchain`，`2026-12-16` 随 `ea985e806` 合入）移除了 `lang/rust/`（含 `rust-package.mk` 和 `rust/host`），迁移至 OpenWrt 主线 `include/rust-package.mk` 与 `tools/rust/`。目前以下 3 个第三方 feed 包仍硬编码旧路径和 `PKG_BUILD_DEPENDS:=rust/host`：
+  - `feeds/pon_userspace/airoha-pon-daemons/Makefile`
+  - `feeds/pon_userspace/airoha-ponctl/Makefile`
+  - `feeds/fttr/fttr/Makefile`
+- **实现说明**：检测到 `feeds/packages/lang/rust/rust-package.mk` 缺失时，使用 `git reset --hard` 切回 `1b1c520da`（保持 `master` 跟踪 `origin/master`，避免下次 `local-build.sh` 的 `feeds update -a` 因 detached HEAD 报错），并重建 `packages` 索引、安装 `rust`。不影响内核、PON 驱动和 Wi-Fi/NPU 驱动。
+- **解除条件（下次更新时检查）**：
+  1. 确认 `pbs05/openwrt-pon-userspace` 和 `LazuliKao/openwrt-fttr` 均已改用 `include $(INCLUDE_DIR)/rust-package.mk` 并移除硬编码 `rust/host`；
+  2. 确认 `airoha-pon-daemons` 已适配新 `rust-package.mk` 的 `--offline`（提供 vendor 或在 `Build/Configure` 中 `cargo fetch`）；
+  3. 确认构建配置已开启 `CONFIG_USE_RUST_TOOLCHAIN=y`（`EXPERIMENTAL=y` 或 `RUST_TOOLCHAINOPTS=y` + `USE_RUST_PREBUILT=y`）。
+  满足后即可删除 `diy-part1.sh` 中该锁定段。
+
+---
+
 ## 本地未提交个性化配置（同步时默认保留、不覆盖不提交）
 - `files/etc/config/dhcp`
 - `files/etc/config/network`
