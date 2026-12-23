@@ -452,7 +452,11 @@ endgroup
 group "集成 nikki 官方 feed"
 sed -i '/^src-git[[:space:]]\+nikki[[:space:]]/d' feeds.conf.default
 echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
-./scripts/feeds update nikki
+if ! ./scripts/feeds update nikki; then
+  log "  ↻ nikki feed 更新失败（可能存在上游强推），重置 feeds/nikki 后重试"
+  rm -rf feeds/nikki feeds/nikki.index feeds/nikki.tmp package/feeds/nikki
+  ./scripts/feeds update nikki
+fi
 ./scripts/feeds install -a -p nikki
 log "  ✅ 已注册并安装 nikki feed"
 endgroup
@@ -461,7 +465,11 @@ group "集成 openwrt-fttr 与 luci-app-fttr (HM2004-DU)"
 # 1) 注册并安装 openwrt-fttr 官方 feed（含 h3c-fmcs / h3c-fmcs-firmware / openwrt-fttr）
 sed -i '/^src-git[[:space:]]\+fttr[[:space:]]/d' feeds.conf.default
 echo "src-git fttr https://github.com/LazuliKao/openwrt-fttr.git" >> feeds.conf.default
-./scripts/feeds update fttr
+if ! ./scripts/feeds update fttr; then
+  log "  ↻ fttr feed 更新失败（可能存在上游强推），重置 feeds/fttr 后重试"
+  rm -rf feeds/fttr feeds/fttr.index feeds/fttr.tmp package/feeds/fttr
+  ./scripts/feeds update fttr
+fi
 ./scripts/feeds install -a -p fttr
 
 # 2) 拉取 luci-app-fttr 的 package 分支（切勿使用 main 分支）
