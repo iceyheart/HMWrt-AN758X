@@ -472,34 +472,33 @@ log "  ✅ 已集成 openwrt-fttr feed 与 luci-app-fttr (package 分支)"
 endgroup
 
 group "注入 PON 自愈/OLT 兼容与 Wi-Fi 6 WED/98K NPU 激进档增强"
+# 辅助函数：弹性应用 feed 补丁（上游已合入/上下文变更时跳过告警而不中断构建）
+apply_feed_patch() {
+  local repo="$1" p="$2" label="$3"
+  if git -C "$repo" apply --check "$p" 2>/dev/null; then
+    git -C "$repo" apply "$p"
+    log "  ✅ 已应用 ${label} 补丁: $(basename "$p")"
+  elif git -C "$repo" apply -R --check "$p" 2>/dev/null; then
+    log "  ↷ ${label} 补丁已存在，跳过: $(basename "$p")"
+  else
+    log "  ⚠ ${label} 补丁跳过（上游上下文可能已变更或已整合）: $(basename "$p")"
+  fi
+}
+
 # 1) PON 驱动补丁（EN7572 8次采样防抖 + XG-PON O5 RX MBI Overrun 自愈）
 if [ -d feeds/pon_drivers ] && [ -d "$CONFIG_REPO_DIR/patches/pon_drivers" ]; then
   for p in "$CONFIG_REPO_DIR/patches/pon_drivers"/*.patch; do
     [ -f "$p" ] || continue
-    if git -C feeds/pon_drivers apply --check "$p" 2>/dev/null; then
-      git -C feeds/pon_drivers apply "$p"
-      log "  ✅ 已应用 pon_drivers 补丁: $(basename "$p")"
-    elif git -C feeds/pon_drivers apply -R --check "$p" 2>/dev/null; then
-      log "  ↷ pon_drivers 补丁已存在，跳过: $(basename "$p")"
-    else
-      die "pon_drivers 补丁应用失败: $(basename "$p")"
-    fi
+    apply_feed_patch feeds/pon_drivers "$p" pon_drivers
   done
   ./scripts/feeds install -p pon_drivers -f
 fi
 
-# 2) PON 用户态补丁（LOID 补零方向 + Wire 视图 + PON MAC 覆盖 + IPTV 防翻转）
+# 2) PON 用户态补丁（LOID 补零方向 + Wire 视图 + PON MAC 覆盖 + IPTV 防翻转 + CTC 全量 VLAN + 华为 OMCI ME）
 if [ -d feeds/pon_userspace ] && [ -d "$CONFIG_REPO_DIR/patches/pon_userspace" ]; then
   for p in "$CONFIG_REPO_DIR/patches/pon_userspace"/*.patch; do
     [ -f "$p" ] || continue
-    if git -C feeds/pon_userspace apply --check "$p" 2>/dev/null; then
-      git -C feeds/pon_userspace apply "$p"
-      log "  ✅ 已应用 pon_userspace 补丁: $(basename "$p")"
-    elif git -C feeds/pon_userspace apply -R --check "$p" 2>/dev/null; then
-      log "  ↷ pon_userspace 补丁已存在，跳过: $(basename "$p")"
-    else
-      die "pon_userspace 补丁应用失败: $(basename "$p")"
-    fi
+    apply_feed_patch feeds/pon_userspace "$p" pon_userspace
   done
   ./scripts/feeds install -p pon_userspace -f
 fi
@@ -508,14 +507,7 @@ fi
 if [ -d feeds/luci ] && [ -d "$CONFIG_REPO_DIR/patches/luci" ]; then
   for p in "$CONFIG_REPO_DIR/patches/luci"/*.patch; do
     [ -f "$p" ] || continue
-    if git -C feeds/luci apply --check "$p" 2>/dev/null; then
-      git -C feeds/luci apply "$p"
-      log "  ✅ 已应用 luci 补丁: $(basename "$p")"
-    elif git -C feeds/luci apply -R --check "$p" 2>/dev/null; then
-      log "  ↷ luci 补丁已存在，跳过: $(basename "$p")"
-    else
-      die "luci 补丁应用失败: $(basename "$p")"
-    fi
+    apply_feed_patch feeds/luci "$p" luci
   done
   ./scripts/feeds install -p luci -f luci-mod-system
 fi
@@ -527,14 +519,14 @@ if [ -d "$CONFIG_REPO_DIR/patches/kernel-airoha" ]; then
   log "  ✅ 已注入 $(ls -1 "$CONFIG_REPO_DIR/patches/kernel-airoha"/*.patch | wc -l) 个 Airoha 内核补丁"
 fi
 
-# 5) Airoha DTS 与镜像包适配（wed0/wed1 + HG5585F/HM2004-DU 98K NPU 保留内存）
+# 5) Airoha DTS 与镜像包适配（wed0/wed1 + HM2004-DU 98K NPU 保留内存 + Nokia LED）
 if [ -d "$CONFIG_REPO_DIR/patches/target-airoha" ]; then
   for p in "$CONFIG_REPO_DIR/patches/target-airoha"/*.patch; do
     [ -f "$p" ] || continue
-    if patch -d target/linux/airoha -p1 --dry-run --silent < "$p" 2>/dev/null; then
-      patch -d target/linux/airoha -p1 < "$p"
+    if patch -d target/linux/airoha -p1 --dry-run --batch --silent < "$p" >/dev/null 2>&1; then
+      patch -d target/linux/airoha -p1 --batch < "$p"
       log "  ✅ 已应用 target-airoha 补丁: $(basename "$p")"
-    elif patch -d target/linux/airoha -p1 -R --dry-run --silent < "$p" 2>/dev/null; then
+    elif patch -d target/linux/airoha -p1 -R --dry-run --batch --silent < "$p" >/dev/null 2>&1; then
       log "  ↷ target-airoha 补丁已存在，跳过: $(basename "$p")"
     else
       die "target-airoha 补丁应用失败: $(basename "$p")"
@@ -595,12 +587,18 @@ if [ -d "$CONFIG_REPO_DIR/package/airoha-en7581-mt7916-npu-firmware" ]; then
   log "  ✅ 已注入 airoha-en7581-mt7916-npu-firmware (98K 固件包)"
 fi
 
-# 8) 替换为支持 WED + 98K NPU RX + SER 自愈的 mt76 驱动栈
+# 8) 替换为支持 WED + 98K NPU RX + SER 自愈的 mt76 驱动栈（pbs05/mt76 5971819 + 137/138 补丁）
 if [ -d "$CONFIG_REPO_DIR/package/mt76" ]; then
   rm -rf package/kernel/mt76
   cp -a "$CONFIG_REPO_DIR/package/mt76" package/kernel/mt76
-  log "  ✅ 已替换 package/kernel/mt76 (Sirherobrine23/mt76 + 130-138 补丁)"
+  log "  ✅ 已替换 package/kernel/mt76 (pbs05/mt76 5971819 + 137/138 补丁)"
 fi
+
+# 9) 移除上游新增的 airoha-irq-affinity 与 ponwrt-net-tune，统一由 ponwrt-net-tuning.sh 接管四核中断隔离与按内存分档缓冲
+rm -f target/linux/airoha/an7581/base-files/etc/init.d/airoha-irq-affinity \
+      target/linux/airoha/an7581/base-files/etc/init.d/ponwrt-net-tune \
+      target/linux/airoha/base-files/etc/init.d/airoha-irq-affinity \
+      target/linux/airoha/base-files/etc/init.d/ponwrt-net-tune 2>/dev/null || true
 endgroup
 
 group "重建包索引"
