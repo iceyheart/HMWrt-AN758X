@@ -227,8 +227,8 @@ if [ -s "$HONK_OUT" ]; then
 else
   group "预放 honk-core.bin（免 zig 工具链）"
   curl -fsSL --retry 3 -o /tmp/honk-core.tar.gz \
-    "https://github.com/daeuniverse/honk/releases/download/v0.1.0-beta.7/honk-core-v0.1.0-beta.7-aarch64-unknown-linux-musl-stock-native-api.tar.gz"
-  echo "ca14eb70689aa14c2928e1d7b73454b35005bc2f9581695e2062e3f0c4b5b4ef  /tmp/honk-core.tar.gz" | sha256sum -c -
+    "https://github.com/daeuniverse/honk/releases/download/v0.1.0-beta.8/honk-core-v0.1.0-beta.8-aarch64-unknown-linux-musl-stock-native-api.tar.gz"
+  echo "e31a6700023fd3373961a9c5a3a4251114adefb101b72fa9fb1f36b7a6bf4275  /tmp/honk-core.tar.gz" | sha256sum -c -
   rm -rf /tmp/honkpkg && mkdir -p /tmp/honkpkg
   tar -xzf /tmp/honk-core.tar.gz -C /tmp/honkpkg
   core="$(find /tmp/honkpkg -type f -name honk-core -print -quit)"
